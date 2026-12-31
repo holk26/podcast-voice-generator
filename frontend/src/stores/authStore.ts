@@ -15,6 +15,7 @@ interface AuthState {
   isLoading: boolean
   error: string | null
   login: (username: string, password: string) => Promise<void>
+  loginWithToken: (token: string, username: string) => void
   logout: () => void
   init: () => void
   clearError: () => void
@@ -68,6 +69,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       saveStoredAuth(null)
       throw err
     }
+  },
+
+  loginWithToken: (token: string, username: string) => {
+    saveStoredAuth({ token, username })
+    setAuthToken(token)
+    set({ token, username, isLoading: false, error: null })
   },
 
   logout: () => {
