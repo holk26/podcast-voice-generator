@@ -19,7 +19,8 @@ import {
 } from '../types'
 import { getAuthToken } from './auth'
 
-export const API_BASE = import.meta.env.VITE_API_URL || '/api'
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+export const API_BASE = RAW_API_BASE.endsWith('/api') ? RAW_API_BASE : `${RAW_API_BASE}/api`
 
 export function sseUrl(path: string): string {
   const token = getAuthToken()
