@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react'
 import { useAuthStore } from '../stores/authStore'
+import { API_BASE } from '../api/client'
 
 export default function LoginForm() {
   const [username, setUsername] = useState('')
@@ -30,6 +31,7 @@ export default function LoginForm() {
           </div>
         </div>
 
+        <a href={`${API_BASE}/auth/oidc/login`} className="block w-full rounded-lg bg-white text-slate-900 text-sm font-semibold px-4 py-2.5 text-center hover:bg-slate-200 mb-5">Entrar con Moonsbow Identity</a>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="username" className="block text-sm font-medium text-slate-300 mb-1.5">

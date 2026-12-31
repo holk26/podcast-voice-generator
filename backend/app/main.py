@@ -17,7 +17,7 @@ from backend.app.config import OUTPUT_DIR, API_PORT, DATA_DIR, init_dirs
 from backend.app.database import init_db
 from backend.app import models  # noqa: F401 - ensures tables are registered
 from backend.app.dependencies import get_current_user, require_admin
-from backend.app.routes import voices, tts, episodes, channels, llm, jobs, books, auth, worker, admin
+from backend.app.routes import voices, tts, episodes, channels, llm, jobs, books, auth, worker, admin, oidc
 
 WEB_PORT = int(os.getenv("WEB_PORT", "5173"))
 EXTRA_CORS_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
@@ -82,6 +82,7 @@ app.mount("/outputs", StaticFiles(directory=OUTPUT_DIR), name="outputs")
 
 # Auth router is public (login does not require a token)
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(oidc.router, prefix="/api/auth", tags=["oidc"])
 # Compatibilidad con builds antiguos del frontend que apuntan a /auth/login
 app.include_router(auth.router, prefix="/auth", tags=["auth-compat"])
 
