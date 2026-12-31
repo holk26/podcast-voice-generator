@@ -85,6 +85,7 @@ app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(oidc.router, prefix="/api/auth", tags=["oidc"])
 # Compatibilidad con builds antiguos del frontend que apuntan a /auth/login
 app.include_router(auth.router, prefix="/auth", tags=["auth-compat"])
+app.include_router(oidc.router, prefix="/auth", tags=["oidc-compat"])
 
 # Admin router (protected by admin JWT)
 app.include_router(admin.router, prefix="/api", tags=["admin"], dependencies=[Depends(require_admin)])
