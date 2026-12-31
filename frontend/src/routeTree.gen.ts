@@ -13,6 +13,7 @@ import { Route as VoicesRouteImport } from './routes/voices'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as ChannelsRouteImport } from './routes/channels'
 import { Route as BooksRouteImport } from './routes/books'
@@ -41,6 +42,11 @@ const QueueRoute = QueueRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreateRoute = CreateRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/channels': typeof ChannelsRouteWithChildren
   '/create': typeof CreateRoute
   '/login': typeof LoginRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/queue': typeof QueueRoute
   '/studio': typeof StudioRoute
   '/voices': typeof VoicesRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/books': typeof BooksRoute
   '/create': typeof CreateRoute
   '/login': typeof LoginRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/queue': typeof QueueRoute
   '/studio': typeof StudioRoute
   '/voices': typeof VoicesRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/channels': typeof ChannelsRouteWithChildren
   '/create': typeof CreateRoute
   '/login': typeof LoginRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/queue': typeof QueueRoute
   '/studio': typeof StudioRoute
   '/voices': typeof VoicesRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/channels'
     | '/create'
     | '/login'
+    | '/auth/callback'
     | '/queue'
     | '/studio'
     | '/voices'
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/books'
     | '/create'
     | '/login'
+    | '/auth/callback'
     | '/queue'
     | '/studio'
     | '/voices'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/channels'
     | '/create'
     | '/login'
+    | '/auth/callback'
     | '/queue'
     | '/studio'
     | '/voices'
@@ -187,6 +199,7 @@ export interface RootRouteChildren {
   ChannelsRoute: typeof ChannelsRouteWithChildren
   CreateRoute: typeof CreateRoute
   LoginRoute: typeof LoginRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   QueueRoute: typeof QueueRoute
   StudioRoute: typeof StudioRoute
   VoicesRoute: typeof VoicesRoute
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/create': {
@@ -324,6 +344,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChannelsRoute: ChannelsRouteWithChildren,
   CreateRoute: CreateRoute,
   LoginRoute: LoginRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   QueueRoute: QueueRoute,
   StudioRoute: StudioRoute,
   VoicesRoute: VoicesRoute,
