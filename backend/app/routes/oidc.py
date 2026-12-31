@@ -1,5 +1,5 @@
 """Moonsbow Identity OIDC login (Authorization Code + PKCE)."""
-import base64, hashlib, os, secrets
+import base64, hashlib, hmac, os, secrets, time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, quote
 import requests
@@ -19,6 +19,21 @@ CLIENT_ID = os.getenv("OIDC_CLIENT_ID", "podcash")
 REDIRECT_URI = os.getenv("OIDC_REDIRECT_URI", "https://api.podcash.app.moonsbow.com/api/auth/oidc/callback")
 FRONTEND = os.getenv("OIDC_FRONTEND_URL", "https://podcash.app.moonsbow.com").rstrip("/")
 
+def _derive(label, state):
+    return base64.urlsafe_b64encode(hmac.new(SECRET_KEY.encode(), f"{label}:{state}".encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+
+def _make_state():
+    payload = f"{int(time.time())}.{secrets.token_urlsafe(24)}"
+    sig = _derive("state", payload)
+    return f"{payload}.{sig}"
+
+def _valid_state(state):
+    try:
+        ts, rand, sig = state.split(".")
+        return abs(time.time()-int(ts)) < 600 and hmac.compare_digest(sig, _derive("state", f"{ts}.{rand}"))
+    except Exception:
+        return False
+
 def _emails(name):
     return {e.strip().lower() for e in os.getenv(name, "").split(",") if e.strip()}
 
@@ -26,30 +41,22 @@ def _emails(name):
 def oidc_login():
     if not os.getenv("OIDC_CLIENT_SECRET"):
         raise HTTPException(503, "Moonsbow Identity is not configured yet")
-    verifier = secrets.token_urlsafe(64)
+    state = _make_state()
+    verifier, nonce = _derive("verifier", state), _derive("nonce", state)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-    state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-    cookie = jwt.encode({"state": state, "nonce": nonce, "verifier": verifier,
-                         "exp": datetime.now(timezone.utc) + timedelta(minutes=10)},
-                        SECRET_KEY, algorithm="HS256")
     params = {"response_type": "code", "client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI,
               "scope": "openid profile email", "state": state, "nonce": nonce,
               "code_challenge": challenge, "code_challenge_method": "S256"}
-    resp = RedirectResponse(f"{ISSUER}/oauth2/authorize?{urlencode(params)}")
-    resp.set_cookie("podcash_oidc", cookie, max_age=600, httponly=True, secure=True,
-                    samesite="lax", path="/api/auth/oidc")
-    return resp
+    return RedirectResponse(f"{ISSUER}/oauth2/authorize?{urlencode(params)}")
 
 @router.get("/oidc/callback")
-def oidc_callback(request: Request, code: str = "", state: str = "", db: Session = Depends(get_db)):
+def oidc_callback(request: Request, code: str = "", state: str = "", error: str = "", error_description: str = "", db: Session = Depends(get_db)):
     secret = os.getenv("OIDC_CLIENT_SECRET", "")
-    raw = request.cookies.get("podcash_oidc", "")
-    try:
-        saved = jwt.decode(raw, SECRET_KEY, algorithms=["HS256"])
-    except Exception:
-        raise HTTPException(400, "Invalid OIDC state")
-    if not code or state != saved.get("state"):
+    if error:
+        raise HTTPException(400, f"Moonsbow Identity error: {error} {error_description}".strip())
+    if not code or not _valid_state(state):
         raise HTTPException(400, "Invalid OIDC callback")
+    saved = {"verifier": _derive("verifier", state), "nonce": _derive("nonce", state)}
     token_resp = requests.post(f"{ISSUER}/oauth2/token", data={
         "grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT_URI,
         "code_verifier": saved["verifier"]}, auth=(CLIENT_ID, secret), timeout=15)
@@ -81,5 +88,4 @@ def oidc_callback(request: Request, code: str = "", state: str = "", db: Session
         user.is_admin = email in admins; db.commit()
     app_token = create_access_token(data={"sub": user.username})
     resp = RedirectResponse(f"{FRONTEND}/auth/callback#token={quote(app_token)}&username={quote(email)}")
-    resp.delete_cookie("podcash_oidc", path="/api/auth/oidc")
     return resp
