@@ -85,7 +85,7 @@ def _oidc_callback(code, state, error, error_description, db):
         raise HTTPException(401, "Unknown Moonsbow Identity signing key")
     try:
         claims = jwt.decode(id_token, construct(key).to_pem().decode(), algorithms=["RS256"],
-                            audience=CLIENT_ID, issuer=ISSUER, options={"leeway": 120})
+                            audience=CLIENT_ID, issuer=ISSUER, options={"leeway": 120}, access_token=tokens.get("access_token"))
     except JWTError as exc:
         log.error("OIDC id_token validation failed: %s", exc)
         raise HTTPException(401, f"Invalid Moonsbow Identity id_token: {exc}")
